@@ -17,7 +17,6 @@ a_FRF_single = zeros(length(w), n_bending_modes);
 a_FRF_sc = zeros(size(w));
 a_FRF_oc = zeros(size(w));
 h_FRF_oc = zeros(size(w));
-R_FRF_oc = zeros(size(w));
 % R_1 = 754376; %Ohms
 % R_2 = 818448;
 R = logspace(0, 6, 10000);
@@ -68,6 +67,7 @@ end
 
 % Open-Circuit FRF 
  for j = 1:length(R)
+    R_FRF_oc = zeros(size(w));
     for i = 1:n_bending_modes
         num = -R(j)*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
         A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
@@ -85,7 +85,7 @@ end
  %        R_FRF_oc = R_FRF_oc + num./den;
  % end
 
-%% Plotting
+%% Plotting d/F
 figure(1);
 plot(w, abs(a_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
 hold on;
@@ -101,12 +101,12 @@ grid on;
 legend('show'); 
 hold off;
 
-%% Plotting V/F
+%% Plotting V/F in open circuit
 
 figure(2);
 plot(w, abs(h_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open Circuit');
 
-%% Plotting Resistance V/F
+%% Plotting V/F with the Resistance
 
 hold on;
 plot(w, abs(R_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Resistive Circuit');
@@ -120,7 +120,7 @@ grid on;
 legend('show'); 
 hold off;
 
-%% Plotting R vs Vmax from each FRF where we find the max peak corresponding to the resistances we used
+%% Plotting Vmax/F vs R from each FRF where we find the max peak corresponding to the resistances we used
 
 figure(3);
 plot(R,max_peaks,'LineWidth', 1.5);
@@ -134,10 +134,44 @@ hold off;
 
 %% Plotting P vs R, where P = V^2/R
 figure(4);
-plot(R,max_peaks.^2./R,'LineWidth', 1.5);
+P = max_peaks.^2./R;
+plot(R, P,'LineWidth', 1.5);
 
 xlabel('Resistance (Ohms)');
 ylabel('Power (W)');
 title('Power vs Resistance');
 grid on;
 hold off;
+
+%% Select the right resistance
+[pow, id_R] = max(P);
+R_ideal = R(id_R);
+
+R_FRF_ideal = zeros(size(w));
+for i = 1:n_bending_modes
+    num = -R_ideal*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
+    A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
+    den = (A.*(1 + R_ideal*w*C_pi_nF(i)) + R_ideal*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i));
+    R_FRF_ideal = R_FRF_ideal + num./den;
+
+    % Find global maximum magnitude and corresponding frequency
+    [max_voltage, idx] = max(abs(R_FRF_ideal));
+    max_freq = w(idx);
+end
+
+% Plotting the FRF with the ideal resistance
+figure(5);
+plot(w, abs(R_FRF_ideal), 'LineWidth', 1.5, 'DisplayName', 'Resistive Circuit');
+
+
+set(gca, 'YScale', 'log'); 
+xlabel('Frequency (rad/s)');
+ylabel('Magnitude (V/N)');
+title(['V/F FRF with ideal resistance of ', num2str(R_ideal), ' ohm']);
+grid on;
+legend('show');
+
+fprintf("Ideal resistance is %.f ohm\n", R_ideal);
+fprintf("Max voltage/force : %.2f V/N\n", max_voltage);
+fprintf("Frequency at maximum voltage/force: %.2f rad/s\n", max_freq);
+fprintf("Maximum power: %.2f W/N\n", pow);
