@@ -1,4 +1,4 @@
-%clf;clc;clf, clear all;
+clf;clc;clf, clear all;
 
 run('artificial_data.m')
 
@@ -41,7 +41,7 @@ for i = 1:3
     a_FRF_sc = a_FRF_sc + num./den;
 end
 
-%% calculate ki for each mode
+%% Calculate ki for each mode
 
 ki=zeros(n_bending_modes,1);
 
@@ -65,25 +65,35 @@ end
 
 %% Plot the FRF of the system in for resistance load for V/F
 
-% Open-Circuit FRF 
- for j = 1:length(R)
-    R_FRF_oc = zeros(size(w));
-    for i = 1:n_bending_modes
-        num = -R(j)*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
-        A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
-        den = (A.*(1 + R(j)*w*C_pi_nF(i)) + R(j)*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i));
-        R_FRF_oc = R_FRF_oc + num./den;
+% Open-Circuit FRF with V=-RwQ 
+%  for j = 1:length(R)
+%     R_FRF_oc = zeros(size(w));
+%     for i = 1:n_bending_modes
+%         num = -R(j)*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
+%         A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
+%         den = (A.*(1 + R(j)*w*C_pi_nF(i)) + R(j)*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i));
+%         R_FRF_oc = R_FRF_oc + num./den;
+% 
+%         % Find global maximum magnitude and corresponding frequency
+%         [max_peaks(j), idx] = max(abs(R_FRF_oc));
+%         max_freqs(j) = w(idx);
+%     end
+% end
 
-        % Find global maximum magnitude and corresponding frequency
-        [max_peaks(j), idx] = max(abs(R_FRF_oc));
-        max_freqs(j) = w(idx);
-    end
+% Open-Circuit FRF with V=-RwjQ
+for j = 1:length(R)
+   R_FRF_oc = zeros(size(w));
+   for i = 1:n_bending_modes
+       num = -R(j)*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i))*1i;
+       A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
+       den = (A.*(1 + R(j)*w*C_pi_nF(i)*1i) + R(j)*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i)*1i);
+       R_FRF_oc = R_FRF_oc + num./den;
+
+       % Find global maximum magnitude and corresponding frequency
+       [max_peaks(j), idx] = max(abs(R_FRF_oc));
+       max_freqs(j) = w(idx);
+   end
 end
- % for i = 1:n_bending_modes
- %        num = -R_2*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
- %        den = (1 + R_2*w*C_pi_nF(i)).*(-w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2) + R_2*w*nf_sc_rad(i)^2*ki(i)^2*C_pi_nF(i);
- %        R_FRF_oc = R_FRF_oc + num./den;
- % end
 
 %% Plotting d/F
 figure(1);
@@ -129,7 +139,7 @@ xlabel('Resistance (Ohms)');
 ylabel('Voltage/Force (V/N)');
 title('Resistance vs Max Voltage for each Resistance');
 grid on;
-legend('show'); 
+legend('show');
 hold off;
 
 %% Plotting P vs R, where P = V^2/R
@@ -147,11 +157,25 @@ hold off;
 [pow, id_R] = max(P);
 R_ideal = R(id_R);
 
+% FRF with the ideal R found but no j
+% R_FRF_ideal = zeros(size(w));
+% for i = 1:n_bending_modes
+%     num = -R_ideal*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
+%     A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
+%     den = (A.*(1 + R_ideal*w*C_pi_nF(i)) + R_ideal*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i));
+%     R_FRF_ideal = R_FRF_ideal + num./den;
+% 
+%     % Find global maximum magnitude and corresponding frequency
+%     [max_voltage, idx] = max(abs(R_FRF_ideal));
+%     max_freq = w(idx);
+% end
+
+% FRF with the ideal R found and J
 R_FRF_ideal = zeros(size(w));
 for i = 1:n_bending_modes
-    num = -R_ideal*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i));
+    num = -R_ideal*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i))*1i;
     A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
-    den = (A.*(1 + R_ideal*w*C_pi_nF(i)) + R_ideal*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i));
+    den = (A.*(1 + R_ideal*w*C_pi_nF(i)*1i) + R_ideal*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i)*1i);
     R_FRF_ideal = R_FRF_ideal + num./den;
 
     % Find global maximum magnitude and corresponding frequency
