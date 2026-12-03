@@ -80,7 +80,7 @@ end
 %     end
 % end
 
-% Open-Circuit FRF with V=-RwjQ
+% % Open-Circuit FRF with V=-RwjQ
 for j = 1:length(R)
    R_FRF_oc = zeros(size(w));
    for i = 1:n_bending_modes
@@ -94,6 +94,21 @@ for j = 1:length(R)
        max_freqs(j) = w(idx);
    end
 end
+
+% Open-Circuit FRF with V=RwjQ
+% for j = 1:length(R)
+%    R_FRF_oc = zeros(size(w));
+%    for i = 1:n_bending_modes
+%        num = -R(j)*w*nf_sc_rad(i)*ki(i)*sqrt(C_pi_nF(i))*1i;
+%        A = -w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1i + nf_sc_rad(i)^2;
+%        den = (A.*(1 + R(j)*w*C_pi_nF(i)*1i) + R(j)*w*ki(i)^2*nf_sc_rad(i)^2*C_pi_nF(i)*1i);
+%        R_FRF_oc = R_FRF_oc + num./den;
+% 
+%        % Find global maximum magnitude and corresponding frequency
+%        [max_peaks(j), idx] = max(abs(R_FRF_oc));
+%        max_freqs(j) = w(idx);
+%    end
+% end
 
 %% Plotting d/F
 figure(1);
