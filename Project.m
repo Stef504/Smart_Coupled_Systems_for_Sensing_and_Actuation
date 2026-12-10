@@ -14,7 +14,7 @@
 clf;clc;clf, clear all;
 
 
-run('artificial_data.m')
+run('experimental_data.m')
 
 % Base parameters
 n_bending_modes =3;
@@ -32,11 +32,13 @@ a_FRF_sc = zeros(size(w));
 a_FRF_oc = zeros(size(w));
 h_FRF_oc = zeros(size(w));
 R_FRF_oc = zeros(size(w));
+v_FRF_sc = zeros(size(w));
+v_FRF_oc = zeros(size(w));
 
 R = logspace(0, 6, 10000);
 
 % resistances selected looking at figure3
-R_selected = [1, 18214, 120256,760656 ]; % [Ohm]
+ R_selected = [1, 46640, 142390,434400 ]; % [Ohm]
 % small, first peak, valley, second peak
 
 
@@ -62,21 +64,55 @@ for i = 1:3
     a_FRF_sc = a_FRF_sc + num./den;
 end
 
+%% Plot FRF of system with velocity/force
+
+% Open-Circuit FRF 
+for i = 1:3
+    num = 1i*w;
+    den = ((nf_oc_rad(i)^2-w.^2) + 1i*(2*Zeta(i)*nf_oc_rad(i)*w));
+    v_FRF_oc = v_FRF_oc + num./den;
+end
+
+% Short-Circuit FRF 
+for i = 1:3
+    num = 1i*w;
+    den = ((nf_sc_rad(i)^2-w.^2) + 1i*(2*Zeta(i)*nf_sc_rad(i)*w));
+    v_FRF_sc = v_FRF_sc + num./den;
+end
+
+
+
 % Plotting D/F
 figure(1);
 plot(w, abs(a_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
 hold on;
 plot(w, abs(a_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open-Circuit');
 
-
 % Formatting
 set(gca, 'YScale', 'log'); 
 xlabel('Frequency (rad/s)');
 ylabel('Magnitude (m/N)');
-title('d/F FRF: Short vs. Open Circuit vs. Tuned');
+title('d/F FRF: Short vs. Open Circuit ');
 grid on;
 legend('show'); 
 hold off;
+
+
+figure(6);
+plot(w, abs(v_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
+hold on;
+plot(w, abs(v_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open-Circuit');
+
+% Formatting
+set(gca, 'YScale', 'log'); 
+xlabel('Frequency (rad/s)');
+ylabel('Magnitude (Velocity/N)');
+title('v/F FRF: Short vs. Open Circuit');
+grid on;
+legend('show'); 
+hold off;
+
+
 
 
 %% COUPLING FACTOR calculate ki for each mode
@@ -248,3 +284,9 @@ title('d/F FRF: attenuation of R');
 grid on;
 legend('show'); 
 hold off;
+
+%% Plot resultes
+% fprintf("Ideal resistance is %.f ohm\n", R_opt);
+% fprintf("Max voltage/force : %.2f V/N\n", max_voltage);
+% fprintf("Frequency at maximum voltage/force: %.2f rad/s\n", max_freq);
+% fprintf("Maximum power: %.2f W/N\n", pow);
