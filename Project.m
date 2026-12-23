@@ -290,3 +290,24 @@ hold off;
 % fprintf("Max voltage/force : %.2f V/N\n", max_voltage);
 % fprintf("Frequency at maximum voltage/force: %.2f rad/s\n", max_freq);
 % fprintf("Maximum power: %.2f W/N\n", pow);
+
+%% Circuit calculation
+% Plot the FRF of the system for current/force
+C_store = 2.2e-3;
+% R_eq = 230.840; % Just to memorize it not used
+% Only capacitor FRF
+h_FRF_oc = zeros(size(w));
+for i = 1:n_bending_modes
+    num = -nf_sc_rad(i)*ki(i)*1j*w*C_store;
+    den = (-w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1j + nf_sc_rad(i)^2 + ki(i)^2*nf_sc_rad(i)^2)*sqrt(C_pi_nF(i));
+    h_FRF_oc = h_FRF_oc + num./den;
+end
+
+figure(7);
+plot(w, abs(h_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open Circuit');
+set(gca, 'YScale', 'log'); 
+xlabel('Frequency (rad/s)');
+ylabel('Magnitude (A/N)');
+title('i/F FRF: Capacitor of 2200 uF');
+grid on;
+legend('show'); 
