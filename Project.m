@@ -34,6 +34,7 @@ h_FRF_oc = zeros(size(w));
 R_FRF_oc = zeros(size(w));
 v_FRF_sc = zeros(size(w));
 v_FRF_oc = zeros(size(w));
+c_FRF_oc = zeros(size(w));
 
 R = logspace(0, 6, 10000);
 
@@ -64,6 +65,21 @@ for i = 1:3
     a_FRF_sc = a_FRF_sc + num./den;
 end
 
+% Plotting D/F
+figure(1);
+plot(w, abs(a_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
+hold on;
+plot(w, abs(a_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open-Circuit');
+
+% Formatting
+set(gca, 'YScale', 'log'); 
+xlabel('Frequency (rad/s)');
+ylabel('Magnitude (m/N)');
+title('Displacement/Force FRF: Short vs. Open Circuit ');
+grid on;
+legend('show'); 
+hold off;
+
 %% Plot FRF of system with velocity/force
 
 % Open-Circuit FRF 
@@ -81,23 +97,6 @@ for i = 1:3
 end
 
 
-
-% Plotting D/F
-figure(1);
-plot(w, abs(a_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
-hold on;
-plot(w, abs(a_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open-Circuit');
-
-% Formatting
-set(gca, 'YScale', 'log'); 
-xlabel('Frequency (rad/s)');
-ylabel('Magnitude (m/N)');
-title('d/F FRF: Short vs. Open Circuit ');
-grid on;
-legend('show'); 
-hold off;
-
-
 figure(6);
 plot(w, abs(v_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
 hold on;
@@ -107,7 +106,7 @@ plot(w, abs(v_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open-Circuit');
 set(gca, 'YScale', 'log'); 
 xlabel('Frequency (rad/s)');
 ylabel('Magnitude (Velocity/N)');
-title('v/F FRF: Short vs. Open Circuit');
+title('Velocity/Force FRF: Short vs. Open Circuit');
 grid on;
 legend('show'); 
 hold off;
@@ -139,7 +138,7 @@ end
 % Short-Circuit FRF 
 % There is no F/V for short-circuit because V=0
 
-%% Plot the FRF of the system in for resistance load for V/F
+%% Plot the FRF of the system in for resistance load for Voltage/Force
 
 % To select the best val of R we optimize for frequencies around mode 1
 % so that we do not risk taking a max value that belongs to another mode
@@ -207,7 +206,7 @@ grid on;
 hold off;
 
 
-%% Plotting V/F open circuit (no close circuit) and FRF with Resistive Load
+%% Plotting Voltage/Force open circuit (no close circuit) and FRF with Resistive Load
 % selected looking at the power graph
 
 figure(4);
@@ -242,7 +241,7 @@ grid on;
 legend('show'); 
 hold off;
 
-%% Plotting D/F with Resistive Loads & Attenuation 
+%% Plotting Displacement/Force with Resistive Loads & Attenuation 
 % short circuit and R=0 will be identical, then we have a max attenuation
 % for the R in the valley
 
@@ -280,7 +279,7 @@ legend('show', 'Location', 'best');
 set(gca, 'YScale', 'log'); 
 xlabel('Frequency (rad/s)');
 ylabel('Magnitude (m/N)');
-title('d/F FRF: attenuation of R');
+title('Displacement/Force FRF: attenuation of R');
 grid on;
 legend('show'); 
 hold off;
@@ -293,21 +292,20 @@ hold off;
 
 %% Circuit calculation
 % Plot the FRF of the system for current/force
-C_store = 2.2e-3;
+C_store = 2.2e-4;
 % R_eq = 230.840; % Just to memorize it not used
 % Only capacitor FRF
-h_FRF_oc = zeros(size(w));
 for i = 1:n_bending_modes
-    num = -nf_sc_rad(i)*ki(i)*1j*w*C_store;
+    num = -nf_sc_rad(i)*ki(i)*1j*w*C_pi_nF(i);
     den = (-w.^2 + 2*Zeta(i)*nf_sc_rad(i)*w*1j + nf_sc_rad(i)^2 + ki(i)^2*nf_sc_rad(i)^2)*sqrt(C_pi_nF(i));
-    h_FRF_oc = h_FRF_oc + num./den;
+    c_FRF_oc = c_FRF_oc + num./den;
 end
 
 figure(7);
-plot(w, abs(h_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open Circuit');
+plot(w, abs(c_FRF_oc), 'LineWidth', 1.5, 'DisplayName', 'Open Circuit');
 set(gca, 'YScale', 'log'); 
 xlabel('Frequency (rad/s)');
 ylabel('Magnitude (A/N)');
-title('i/F FRF: Capacitor of 2200 uF');
+title('Current/Force FRF: Capacitor of 220 uF');
 grid on;
 legend('show'); 
