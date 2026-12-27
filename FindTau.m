@@ -1,5 +1,5 @@
 %% 1. Load the .mat file and check variable names
-filename = 'Data/50uF.mat';   % <-- replace with your file name
+filename = 'Data/220uF_switch_390ohm.mat';   % <-- replace with your file name
 whos('-file', filename)         % display variable names and types in the Command Window
 data = load(filename);
 
@@ -13,8 +13,8 @@ t = t(valid);
 V = V(valid);
 t = t - t(1);                   % remove any initial time offset
 
-t_start = 5.6;                    % [s] exclude the initial knee (set to 0 to keep from the start)
-t_end   = inf;                  % [s] exclude the end region (replace inf with your cutoff time)
+t_start = 121.22;                    % [s] exclude the initial knee (set to 0 to keep from the start)
+t_end   = 135;                  % [s] exclude the end region (replace inf with your cutoff time)
 mask    = (t >= t_start) & (t <= t_end);
 t_fit   = t(mask);
 V_fit   = V(mask);
