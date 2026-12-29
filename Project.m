@@ -35,7 +35,7 @@ R_FRF_oc = zeros(size(w));
 v_FRF_sc = zeros(size(w));
 v_FRF_oc = zeros(size(w));
 
-R = logspace(0, 6, 10000);
+R = logspace(0, 12, 10000);
 
 % resistances selected looking at figure3
  R_selected = [1, 46640, 142390,434400 ]; % [Ohm]
@@ -53,14 +53,14 @@ max_freqs = zeros(size(R));
 % Open-Circuit FRF 
 for i = 1:3
     num = 1;
-    den = ((nf_oc_rad(i)^2-w.^2) + 1i*(2*Zeta(i)*nf_oc_rad(i)*w));
+    den = ((nf_oc_rad(i)^2-w.^2) + 1i*(2*Zeta_OC(i)*nf_oc_rad(i)*w));
     a_FRF_oc = a_FRF_oc + num./den;
 end
 
 % Short-Circuit FRF 
 for i = 1:3
     num = 1;
-    den = ((nf_sc_rad(i)^2-w.^2) + 1i*(2*Zeta(i)*nf_sc_rad(i)*w));
+    den = ((nf_sc_rad(i)^2-w.^2) + 1i*(2*Zeta_SC(i)*nf_sc_rad(i)*w));
     a_FRF_sc = a_FRF_sc + num./den;
 end
 
@@ -69,14 +69,14 @@ end
 % Open-Circuit FRF 
 for i = 1:3
     num = 1i*w;
-    den = ((nf_oc_rad(i)^2-w.^2) + 1i*(2*Zeta(i)*nf_oc_rad(i)*w));
+    den = ((nf_oc_rad(i)^2-w.^2) + 1i*(2*Zeta_OC(i)*nf_oc_rad(i)*w));
     v_FRF_oc = v_FRF_oc + num./den;
 end
 
 % Short-Circuit FRF 
 for i = 1:3
     num = 1i*w;
-    den = ((nf_sc_rad(i)^2-w.^2) + 1i*(2*Zeta(i)*nf_sc_rad(i)*w));
+    den = ((nf_sc_rad(i)^2-w.^2) + 1i*(2*Zeta_SC(i)*nf_sc_rad(i)*w));
     v_FRF_sc = v_FRF_sc + num./den;
 end
 
@@ -132,7 +132,7 @@ disp("electro-mechanical coupling coefficient for each mode: " + ki);
 % Open-Circuit FRF 
 for i = 1:n_bending_modes
     num = -nf_sc_rad(i)*ki(i);
-    den = (-w.^2 + (2*Zeta(i)*nf_sc_rad(i)*w)*1i + nf_sc_rad(i)^2+ ki(i)^2*nf_sc_rad(i)^2)*sqrt(C_pi_nF(i));
+    den = (-w.^2 + (2*Zeta_OC(i)*nf_sc_rad(i)*w)*1i + nf_sc_rad(i)^2+ ki(i)^2*nf_sc_rad(i)^2)*sqrt(C_pi_nF(i));
     h_FRF_oc = h_FRF_oc + num./den;
 end
 
@@ -147,14 +147,15 @@ end
 idx_m1 = (w >= 0.85 * nf_sc_rad(1)) & (w <= 1.15 * nf_sc_rad(1));
 w_m1   = w(idx_m1);
 
-% Open-Circuit FRF 
- for j = 1:length(R)
+% Open-Circuit FRF formula
+
+for j = 1:length(R)
     R_FRF_oc = zeros(size(w)); % Reset FRF for each resistance
     
     % frequency response given a value of R (using 3 modes)
     for i = 1:n_bending_modes
         num = -1i * R(j) * w * nf_sc_rad(i) * ki(i) * sqrt(C_pi_nF(i));
-        A   = -w.^2 + 2*1i*Zeta(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
+        A   = -w.^2 + 2*1i*Zeta_OC(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
         den = A .* (1 + 1i*R(j)*w*C_pi_nF(i)) + 1i*R(j)*w * (ki(i)^2) * (nf_sc_rad(i)^2) * C_pi_nF(i);
         
         R_FRF_oc = R_FRF_oc + num./den;
@@ -165,8 +166,6 @@ w_m1   = w(idx_m1);
     max_freqs(j) = w_m1(idx_local);
     
 end
-
-
 
 %% Plotting R vs Vmax from each FRF where we find the max peak corresponding to the resistances we used
 % description: R->0 short circuit V= 0| R grows and also V | we reach a max
