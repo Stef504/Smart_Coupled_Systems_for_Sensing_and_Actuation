@@ -64,11 +64,11 @@ for i = 1:n_modes
     for z = 1:length(zeta_grid)
         A_i       = -w_i.^2 + 2*1i*zeta_grid(z)*nf_sc_rad(i)*w_i + nf_sc_rad(i)^2;
         pk_sc     = max(abs((1i*w_i) ./ A_i));
+
         att_num_i = zeros(1, n_R);
         for k = 1:n_R
             tau_w        = 1i * R_vals(k) * w_i * C_pi_nF(i);
-            v_r          = (1i * w_i .* (1 + tau_w)) ./ ...
-                           (A_i .* (1 + tau_w) + tau_w * (ki(i)^2) * (nf_sc_rad(i)^2));
+            v_r          = (1i * w_i .* (1 + tau_w)) ./ (A_i .* (1 + tau_w) + tau_w * (ki(i)^2) * (nf_sc_rad(i)^2));
             att_num_i(k) = 20 * log10(max(abs(v_r)) / pk_sc);
         end
         err(z) = mean(abs(att_num_i - att_exp_i));
@@ -93,6 +93,7 @@ for i = 1:n_modes
 end
 
 v_FRF_R = cell(1, n_R);
+
 for k = 1:n_R
     v_temp = zeros(size(w));
     for i = 1:n_modes
@@ -150,11 +151,18 @@ ref_num = max(abs(v_FRF_sc((f_num >= f_low1) & (f_num <= f_high1))));
 ref_exp = max(abs(ex_FRF_sc((f_exp_sc >= f_low1) & (f_exp_sc <= f_high1))));
 
 %% 7. Plots: Figure 1 (SC & OC) and Figure 2 (one subplot per resistor)
+
+col_blue   = [0.10, 0.45, 0.95];  % Numerical SC / Numerical R
+col_red    = [0.90, 0.20, 0.20];  % OC
+col_orange = [0.95, 0.45, 0.05];  % Experimental R
+col_gray   = [0.55, 0.55, 0.55];  % Numerical SC (ref)
+col_purple = [0.65, 0.25, 0.85];  % Experimental SC (ref)
+
 figure('Name', 'SC and OC: Numerical vs Experimental');
-semilogy(f_num,    abs(v_FRF_sc)/ref_num,  'LineWidth', 1.4, 'DisplayName', 'Num SC'); hold on;
-semilogy(f_num,    abs(v_FRF_oc)/ref_num,  'LineWidth', 1.4, 'DisplayName', 'Num OC');
-semilogy(f_exp_sc, abs(ex_FRF_sc)/ref_exp, '--', 'LineWidth', 1.2, 'DisplayName', 'Exp SC');
-semilogy(f_exp_oc, abs(ex_FRF_oc)/ref_exp, '--', 'LineWidth', 1.2, 'DisplayName', 'Exp OC');
+semilogy(f_num,    abs(v_FRF_sc)/ref_num,  '-',  'Color', col_blue, 'LineWidth', 1.6, 'DisplayName', 'Num SC'); hold on;
+semilogy(f_num,    abs(v_FRF_oc)/ref_num,  '-',  'Color', col_red,  'LineWidth', 1.6, 'DisplayName', 'Num OC');
+semilogy(f_exp_sc, abs(ex_FRF_sc)/ref_exp, '--', 'Color', col_blue, 'LineWidth', 1.5, 'DisplayName', 'Exp SC');
+semilogy(f_exp_oc, abs(ex_FRF_oc)/ref_exp, '--', 'Color', col_red,  'LineWidth', 1.5, 'DisplayName', 'Exp OC');
 grid on;
 xlabel('Frequency (Hz)');
 ylabel('Normalized |v/F| (ref: Mode 1 SC)');
@@ -165,10 +173,10 @@ hold off;
 figure('Name', 'Resistive Loads: Numerical vs Experimental');
 for k = 1:n_R
     subplot(n_R, 1, k);
-    semilogy(f_num,      abs(v_FRF_sc)/ref_num,     ':',  'LineWidth', 1.0, 'DisplayName', 'Num SC (ref)'); hold on;
-    semilogy(f_exp_sc,   abs(ex_FRF_sc)/ref_exp,    ':',  'LineWidth', 1.0, 'DisplayName', 'Exp SC (ref)');
-    semilogy(f_num,      abs(v_FRF_R{k})/ref_num,   '-',  'LineWidth', 1.4, 'DisplayName', 'Num R');
-    semilogy(f_exp_R{k}, abs(ex_FRF_R{k})/ref_exp,  '--', 'LineWidth', 1.2, 'DisplayName', 'Exp R');
+    semilogy(f_num,      abs(v_FRF_sc)/ref_num,    '-',  'Color', col_gray,   'LineWidth', 1.2, 'DisplayName', 'Num SC (ref)'); hold on;
+    semilogy(f_exp_sc,   abs(ex_FRF_sc)/ref_exp,   '--', 'Color', col_purple, 'LineWidth', 1.2, 'DisplayName', 'Exp SC (ref)');
+    semilogy(f_num,      abs(v_FRF_R{k})/ref_num,  '-',  'Color', col_blue,   'LineWidth', 1.8, 'DisplayName', 'Num R');
+    semilogy(f_exp_R{k}, abs(ex_FRF_R{k})/ref_exp, '--', 'Color', col_orange, 'LineWidth', 1.8, 'DisplayName', 'Exp R');
     grid on;
     ylabel('Norm. |v/F|');
     title(sprintf('R = %.1f k\\Omega', R_vals(k)/1e3));
@@ -176,3 +184,19 @@ for k = 1:n_R
     if k == n_R, xlabel('Frequency (Hz)'); end
     hold off;
 end
+
+%% 8. Extra figure: all 3 resistors together (zoomed on Mode 1, numerical)
+figure('Name', 'All Resistors Together (Mode 1)');
+semilogy(f_num, abs(v_FRF_sc)/ref_num, 'k--', 'LineWidth', 1.5, 'DisplayName', 'SC (R = 0)'); hold on;
+for k = 1:n_R
+    semilogy(f_num, abs(v_FRF_R{k})/ref_num, 'LineWidth', 1.6, ...
+             'DisplayName', sprintf('R = %.1f k\\Omega', R_vals(k)/1e3));
+end
+semilogy(f_num, abs(v_FRF_oc)/ref_num, 'k:', 'LineWidth', 1.5, 'DisplayName', 'OC (R \rightarrow \infty)');
+xlim([f_SC_Hz(1) - 3, f_OC_Hz(1) + 3]);
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('Normalized |v/F| (ref: Mode 1 SC)');
+title('Mode 1: Effect of All 3 Resistors (Numerical)');
+legend('Location', 'best');
+hold off;
