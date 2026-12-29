@@ -62,6 +62,7 @@ for i = 1:3
     a_FRF_sc = a_FRF_sc + num./den;
 end
 
+
 %% Experimental from velocity/force 
 
 % Open Circuit
@@ -85,7 +86,7 @@ ex_FRF_sc_  = (Data1_H1_vel_Real + 1i*Data1_H1_vel_Imag);
 % Normalization
 
 idx_span = (Data1_X_H1_vel_Imag > min(w./(2*pi))) & (Data1_X_H1_vel_Imag <= max(w./(2*pi)));
-peak_exp_sc = max(abs(ex_FRF_oc_(idx_span)));
+peak_exp_sc = max(abs(ex_FRF_sc_(idx_span)));
 
 %% Loading Optimal R
 load("Exports/R_142390.mat");
@@ -94,7 +95,7 @@ ex_FRF_R_  = (Data1_H1_vel_Real + 1i*Data1_H1_vel_Imag);
 % Normalization
 
 idx_span = (Data1_X_H1_vel_Imag > min(w./(2*pi))) & (Data1_X_H1_vel_Imag <= max(w./(2*pi)));
-peak_exp_R = max(abs(ex_FRF_oc_(idx_span)));
+peak_exp_R = max(abs(ex_FRF_R_(idx_span)));
 
 
 
@@ -103,15 +104,15 @@ plot(w./(2*pi), abs(a_FRF_oc)/peak_num_oc, 'LineWidth', 1.5, 'DisplayName', 'num
 hold on 
 plot(w./(2*pi), abs(a_FRF_sc)/peak_num_sc, 'LineWidth', 1.5, 'DisplayName', 'numerical Value SC');
 hold on
-plot(Data1_X_H1_vel_Imag, abs(ex_FRF_oc_)/peak_exp_oc, 'LineWidth', 1.5, 'DisplayName', 'Experimental Value OC');
+plot(Data1_X_H1_vel_Imag, abs(ex_FRF_oc_)/peak_exp_sc, 'LineWidth', 1.5, 'DisplayName', 'Experimental Value OC');
 hold on
 plot(Data1_X_H1_vel_Imag, abs(ex_FRF_sc_)/peak_exp_sc, 'LineWidth', 1.5, 'DisplayName', 'Experimental Value SC');
 hold on
-plot(Data1_X_H1_vel_Imag, abs(ex_FRF_R_)/peak_exp_R, 'LineWidth', 1.5, 'DisplayName', 'Experimental Value R');
+plot(Data1_X_H1_vel_Imag, abs(ex_FRF_R_)/peak_exp_sc, 'LineWidth', 1.5, 'DisplayName', 'Experimental Value R');
 
 
 set(gca, 'YScale', 'log'); 
-xlabel('Frequency (rad/s)');
+xlabel('Frequency (Hz)');
 ylabel('Magnitude ((m/s)/N)');
 title('Velocity/Force with Experimental values');
 grid on;

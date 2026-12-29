@@ -1,151 +1,178 @@
-%% This script is for choosing the damping value
-
-clf;clc;clf, clear all;
-
+clc; close all; clear;
 
 run('experimental_data.m');
-load("Exports/R_46640.mat");
 
-% Base parameters
-n_bending_modes =3;
+%% 1. Choose Zeta to test (change this line to test presets or custom values)
+% Zeta_test = Zeta;                  % Currently active in experimental_data.m
+% Zeta_test = Zeta_SC;             % Uncomment Zeta_SC/Zeta_OC in experimental_data.m first
+% Zeta_test = Zeta_OC;
+% Zeta_test = [0.0055; 0.0044; 0.0030];   % Custom [Mode1; Mode2; Mode3]
 
-%rad/s
-nf_oc_rad = f_OC_Hz * 2 * pi;
-nf_sc_rad = f_SC_Hz * 2 * pi;
+R_vals  = [46640, 142390, 434400]; % [Ohm]
+R_files = {'Exports/R_46640.mat', 'Exports/R_142390.mat', 'Exports/R_434400.mat'};
 
-w = linspace(0, max(nf_oc_rad, [], 'all')*1.2, 50000)';
+%% 2. Load experimental v/F data (keep separate frequency vectors)
+S = load('Exports/ShortCircuit.mat');
+f_exp_sc  = S.Data1_X_H1_vel_Imag(:);
+ex_FRF_sc = S.Data1_H1_vel_Real(:) + 1i*S.Data1_H1_vel_Imag(:);
+
+S = load('Exports/OpenCircuit.mat');
+f_exp_oc  = S.Data1_X_H1_vel_Imag(:);
+ex_FRF_oc = S.Data1_H1_vel_Real(:) + 1i*S.Data1_H1_vel_Imag(:);
+
+n_R      = length(R_vals);
+f_exp_R  = cell(1, n_R);
+ex_FRF_R = cell(1, n_R);
+for k = 1:n_R
+    S = load(R_files{k});
+    f_exp_R{k}  = S.Data1_X_H1_vel_Imag(:);
+    ex_FRF_R{k} = S.Data1_H1_vel_Real(:) + 1i*S.Data1_H1_vel_Imag(:);
+end
+
+%% 3. Setup numerical parameters (all 3 modes)
+n_modes   = 3;
+nf_sc_rad = f_SC_Hz(:) * 2 * pi;
+nf_oc_rad = f_OC_Hz(:) * 2 * pi;
+ki        = sqrt((nf_oc_rad.^2 - nf_sc_rad.^2) ./ nf_sc_rad.^2);
+
+w     = linspace(0, max(nf_oc_rad)*1.2, 50000)';
+f_num = w / (2*pi);
 
 
-a_FRF = zeros(length(w), 1); 
-a_FRF_single = zeros(length(w), n_bending_modes);
-a_FRF_sc = zeros(size(w));
-a_FRF_oc = zeros(size(w));
-h_FRF_oc = zeros(size(w));
-R_FRF_oc = zeros(size(w));
+%% 3b. Auto-sweep Zeta for each mode (best match to Exp attenuation)
+zeta_grid = linspace(0.0005, 0.02, 400);   % Range of Zeta values to try
+Zeta_best = zeros(n_modes, 1);
+
+for i = 1:n_modes
+    half_span = max(4, 0.04 * f_SC_Hz(i));
+    f_low     = f_SC_Hz(i) - half_span;
+    f_high    = f_OC_Hz(i) + half_span;
+
+    % Experimental target attenuation for mode i across all 3 resistors
+    pk_exp_sc = max(abs(ex_FRF_sc((f_exp_sc >= f_low) & (f_exp_sc <= f_high))));
+    att_exp_i = zeros(1, n_R);
+    for k = 1:n_R
+        idx_r        = (f_exp_R{k} >= f_low) & (f_exp_R{k} <= f_high);
+        att_exp_i(k) = 20 * log10(max(abs(ex_FRF_R{k}(idx_r))) / pk_exp_sc);
+    end
+
+    % Fine local frequency grid around mode i
+    w_i = 2 * pi * linspace(f_low, f_high, 2000)';
+
+    % Try every Zeta in zeta_grid and record avg |Num - Exp| error in dB
+    err = zeros(size(zeta_grid));
+    for z = 1:length(zeta_grid)
+        A_i       = -w_i.^2 + 2*1i*zeta_grid(z)*nf_sc_rad(i)*w_i + nf_sc_rad(i)^2;
+        pk_sc     = max(abs((1i*w_i) ./ A_i));
+        att_num_i = zeros(1, n_R);
+        for k = 1:n_R
+            tau_w        = 1i * R_vals(k) * w_i * C_pi_nF(i);
+            v_r          = (1i * w_i .* (1 + tau_w)) ./ ...
+                           (A_i .* (1 + tau_w) + tau_w * (ki(i)^2) * (nf_sc_rad(i)^2));
+            att_num_i(k) = 20 * log10(max(abs(v_r)) / pk_sc);
+        end
+        err(z) = mean(abs(att_num_i - att_exp_i));
+    end
+
+    [~, idx_best] = min(err);
+    Zeta_best(i)  = zeta_grid(idx_best);
+end
+
+Zeta_test = Zeta_best;   % Feeds straight into Sections 4-7
+fprintf('Auto-selected Zeta = [%.5f, %.5f, %.5f]\n', Zeta_test(1), Zeta_test(2), Zeta_test(3));
+
+%% 4. Compute numerical v/F FRFs: SC, OC, and all 3 resistors
+
 v_FRF_sc = zeros(size(w));
 v_FRF_oc = zeros(size(w));
 
-R = logspace(0, 12, 10000);
-
-% resistances selected looking at figure3
-R_selected = [0, 46640, 142390,434400]; % [Ohm]
-%R_selected = 142390;
-% small, first peak, valley, second peak
-
-
-% Preallocate arrays for peak values and peak frequencies
-max_peaks = zeros(size(R));
-max_freqs = zeros(size(R));
-
-
-%% COUPLING FACTOR calculate ki for each mode
-
-ki=zeros(n_bending_modes,1);
-
-for i = 1:n_bending_modes
-    ki(i,1)=sqrt((nf_oc_rad(i)^2 -nf_sc_rad(i)^2)/nf_sc_rad(i)^2); 
+for i = 1:n_modes
+    A = -w.^2 + 2*1i*Zeta_test(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
+    v_FRF_sc = v_FRF_sc + (1i*w) ./ A;
+    v_FRF_oc = v_FRF_oc + (1i*w) ./ (A + (ki(i)^2) * (nf_sc_rad(i)^2));
 end
 
-disp("electro-mechanical coupling coefficient for each mode: " + ki);
+v_FRF_R = cell(1, n_R);
+for k = 1:n_R
+    v_temp = zeros(size(w));
+    for i = 1:n_modes
+        A     = -w.^2 + 2*1i*Zeta_test(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
+        tau_w = 1i * R_vals(k) * w * C_pi_nF(i);
 
-
-
-%% Plot the FRF of the system in short and open circuit for displacement/force
-%  phi(x)-> modal behaviour of the tip of the beam = 1
-
-% Open-Circuit FRF 
-for i = 1:3
-    num = 1;
-    den = ((nf_oc_rad(i)^2-w.^2) + 1i*(2*Zeta_OC(i)*nf_oc_rad(i)*w));
-    a_FRF_oc = a_FRF_oc + num./den;
-end
-
-% Short-Circuit FRF 
-for i = 1:3
-    num = 1;
-    den = ((nf_sc_rad(i)^2-w.^2) + 1i*(2*Zeta_SC(i)*nf_sc_rad(i)*w));
-    a_FRF_sc = a_FRF_sc + num./den;
-end
-
-%% Plotting D/F with Resistive Loads & Attenuation 
-% short circuit and R=0 will be identical, then we have a max attenuation
-% for the R in the valley
-
-figure(1);
-plot(w, abs(a_FRF_sc), 'LineWidth', 1.5, 'DisplayName', 'Short-Circuit');
-hold on;
-
-%% 1. Full-Spectrum Plot + Mode-by-Mode Attenuation Table for Selected R
-% Plotting D/F with Resistive Loads & Attenuation (All Modes)
-
-% Split spectrum at midpoints between consecutive modes
-mid_freqs = (nf_sc_rad(1:end-1) + nf_oc_rad(2:end)) / 2;
-w_bounds  = [0; mid_freqs(:); max(w)];
-
-for k = 1:length(R_selected)
-    R_val = R_selected(k);
-    d_FRF_temp_SC = zeros(size(w));
-    d_FRF_temp_OC = zeros(size(w));
-    
-    for i = 1:n_bending_modes
-        num = 1 + 1i * R_val * w * C_pi_nF(i);
-
-        % compute with Zeta_sc
-        A_SC = -w.^2 + 2*1i*Zeta_SC(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
-        den  = A_SC .* (1 + 1i*R_val*w*C_pi_nF(i)) + 1i*R_val*w * (ki(i)^2) * (nf_sc_rad(i)^2) * C_pi_nF(i);
-        d_FRF_temp_SC = d_FRF_temp_SC + num./den;
-
-        % compute with Zeta_oc
-        A_OC = -w.^2 + 2*1i*Zeta_OC(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
-        den  = A_OC .* (1 + 1i*R_val*w*C_pi_nF(i)) + 1i*R_val*w * (ki(i)^2) * (nf_sc_rad(i)^2) * C_pi_nF(i);
-        d_FRF_temp_OC = d_FRF_temp_OC + num./den;
+        num_R  = 1i * w .* (1 + tau_w);  % d/F numerator multiplied by 1i*w -> v/F
+        den_R  = A .* (1 + tau_w) + tau_w * (ki(i)^2) * (nf_sc_rad(i)^2);
+        v_temp = v_temp + num_R ./ den_R;
     end
-    
-    % Plot full spectrum (solid = Zeta_SC, dashed = Zeta_OC)
-    plot(w, abs(d_FRF_temp_SC), '-', 'LineWidth', 1.3, ...
-        'DisplayName', sprintf('R = %.0f k\\Omega (\\zeta_{SC})', R_val/1e3));
-    plot(w, abs(d_FRF_temp_OC), '--', 'LineWidth', 1.3, ...
-        'DisplayName', sprintf('R = %.0f k\\Omega (\\zeta_{OC})', R_val/1e3));
+    v_FRF_R{k} = v_temp;
+end
 
-    % Attenuation & difference across all 3 modes
-    fprintf('\nR = %7.0f Ohm:\n', R_val);
-    for i = 1:n_bending_modes
-        idx = (w >= w_bounds(i)) & (w <= w_bounds(i+1));
-        
-        peak_sc_i = max(abs(a_FRF_sc(idx)));
-        peak_oc_i = max(abs(a_FRF_oc(idx)));
-        %attenuation defined by the difference between d/f resistive and
-        %d/f
-        att_SC    = 20 * log10(max(abs(d_FRF_temp_SC(idx))) / peak_sc_i);
-        att_OC    = 20 * log10(max(abs(d_FRF_temp_OC(idx))) / peak_oc_i);
-        
-        fprintf('  Mode %d -> Att_SC = %6.2f dB | Att_OC = %6.2f dB \n', i, att_SC, att_OC);
+%% 5. Attenuation table (tight window around each mode, all 3 resistors)
+diff_dB = zeros(n_modes, n_R);
+
+fprintf('\nTesting Zeta = [%.5f, %.5f, %.5f]\n', Zeta_test(1), Zeta_test(2), Zeta_test(3));
+fprintf('Mode | R (kOhm) |  Num dB |  Exp dB | Diff (Num-Exp)\n');
+fprintf('-----+----------+---------+---------+---------------\n');
+
+for i = 1:n_modes
+    half_span = max(4, 0.04 * f_SC_Hz(i));
+    f_low     = f_SC_Hz(i) - half_span;
+    f_high    = f_OC_Hz(i) + half_span;
+
+    idx_num = (f_num >= f_low)    & (f_num <= f_high);
+    idx_sc  = (f_exp_sc >= f_low) & (f_exp_sc <= f_high);
+
+    pk_num_sc = max(abs(v_FRF_sc(idx_num)));
+    pk_exp_sc = max(abs(ex_FRF_sc(idx_sc)));
+
+    for k = 1:n_R
+        idx_r     = (f_exp_R{k} >= f_low) & (f_exp_R{k} <= f_high);
+        att_num   = 20 * log10(max(abs(v_FRF_R{k}(idx_num)))  / pk_num_sc);
+        att_exp   = 20 * log10(max(abs(ex_FRF_R{k}(idx_r)))   / pk_exp_sc);
+        diff_dB(i, k) = att_num - att_exp;
+
+        fprintf('  %d  | %8.1f | %7.2f | %7.2f | %+7.2f dB\n', ...
+                i, R_vals(k)/1e3, att_num, att_exp, diff_dB(i, k));
     end
 end
 
-% Attenuation & difference across all 3 modes
-fprintf('\nR = %7.0f Ohm:\n', R_val);
-for i = 1:n_bending_modes
-    idx = (w >= w_bounds(i)) & (w <= w_bounds(i+1));
-    
-    peak_sc_i = max(abs(a_FRF_sc(idx)));
-    peak_oc_i = max(abs(a_FRF_oc(idx)));
-    %attenuation defined by the difference between d/f resistive and
-    %d/f
-    att_SC    = 20 * log10(max(abs(Data1_H1_vel_Imag(idx))) / peak_sc_i);
-    att_OC    = 20 * log10(max(abs(Data1_H1_vel_Imag(idx))) / peak_oc_i);
-    
-    fprintf('  Mode %d -> Att_SC = %6.2f dB | Att_OC = %6.2f dB \n', i, att_SC, att_OC);
+fprintf('\nAverage Diff per mode (goal = close to 0 dB):\n');
+for i = 1:n_modes
+    fprintf('  Mode %d: %+6.2f dB  (negative -> increase Zeta, positive -> decrease Zeta)\n', ...
+            i, mean(diff_dB(i, :)));
 end
 
-hold on
-plot(Data1_X_H1_vel_Imag,Data1_H1_vel_Imag);
+%% 6. Normalization anchors (Mode 1 SC peak ONLY)
+half_span1 = max(4, 0.04 * f_SC_Hz(1));
+f_low1     = f_SC_Hz(1) - half_span1;
+f_high1    = f_OC_Hz(1) + half_span1;
 
+ref_num = max(abs(v_FRF_sc((f_num >= f_low1) & (f_num <= f_high1))));
+ref_exp = max(abs(ex_FRF_sc((f_exp_sc >= f_low1) & (f_exp_sc <= f_high1))));
 
-set(gca, 'YScale', 'log'); 
-xlabel('Frequency (rad/s)');
-ylabel('Magnitude (m/N)');
-title('d/F FRF: attenuation of R (\zeta_{SC} solid vs. \zeta_{OC} dashed)');
+%% 7. Plots: Figure 1 (SC & OC) and Figure 2 (one subplot per resistor)
+figure('Name', 'SC and OC: Numerical vs Experimental');
+semilogy(f_num,    abs(v_FRF_sc)/ref_num,  'LineWidth', 1.4, 'DisplayName', 'Num SC'); hold on;
+semilogy(f_num,    abs(v_FRF_oc)/ref_num,  'LineWidth', 1.4, 'DisplayName', 'Num OC');
+semilogy(f_exp_sc, abs(ex_FRF_sc)/ref_exp, '--', 'LineWidth', 1.2, 'DisplayName', 'Exp SC');
+semilogy(f_exp_oc, abs(ex_FRF_oc)/ref_exp, '--', 'LineWidth', 1.2, 'DisplayName', 'Exp OC');
 grid on;
-legend('show', 'Location', 'best'); 
+xlabel('Frequency (Hz)');
+ylabel('Normalized |v/F| (ref: Mode 1 SC)');
+title('v/F FRF: Short-Circuit and Open-Circuit');
+legend('Location', 'best');
 hold off;
+
+figure('Name', 'Resistive Loads: Numerical vs Experimental');
+for k = 1:n_R
+    subplot(n_R, 1, k);
+    semilogy(f_num,      abs(v_FRF_sc)/ref_num,     ':',  'LineWidth', 1.0, 'DisplayName', 'Num SC (ref)'); hold on;
+    semilogy(f_exp_sc,   abs(ex_FRF_sc)/ref_exp,    ':',  'LineWidth', 1.0, 'DisplayName', 'Exp SC (ref)');
+    semilogy(f_num,      abs(v_FRF_R{k})/ref_num,   '-',  'LineWidth', 1.4, 'DisplayName', 'Num R');
+    semilogy(f_exp_R{k}, abs(ex_FRF_R{k})/ref_exp,  '--', 'LineWidth', 1.2, 'DisplayName', 'Exp R');
+    grid on;
+    ylabel('Norm. |v/F|');
+    title(sprintf('R = %.1f k\\Omega', R_vals(k)/1e3));
+    if k == 1, legend('Location', 'best'); end
+    if k == n_R, xlabel('Frequency (Hz)'); end
+    hold off;
+end
