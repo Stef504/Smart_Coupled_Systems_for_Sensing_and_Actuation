@@ -222,7 +222,7 @@ for k = 1:length(R_selected)
     
     for i = 1:n_bending_modes
         num = -1i * R_val * w * nf_sc_rad(i) * ki(i) * sqrt(C_pi_nF(i));
-        A   = -w.^2 + 2*1i*Zeta(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
+        A   = -w.^2 + 2*1i*Zeta_OC(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
         den = A .* (1 + 1i*R_val*w*C_pi_nF(i)) + 1i*R_val*w * (ki(i)^2) * (nf_sc_rad(i)^2) * C_pi_nF(i);
         
         R_FRF_temp = R_FRF_temp + num./den;
@@ -258,7 +258,7 @@ for k = 1:length(R_selected)
     
     for i = 1:n_bending_modes
         num = 1 + 1i * R_val * w * C_pi_nF(i);
-        A   = -w.^2 + 2*1i*Zeta(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
+        A   = -w.^2 + 2*1i*Zeta_OC(i)*nf_sc_rad(i)*w + nf_sc_rad(i)^2;
         den = A .* (1 + 1i*R_val*w*C_pi_nF(i)) + 1i*R_val*w * (ki(i)^2) * (nf_sc_rad(i)^2) * C_pi_nF(i);
         
         d_FRF_temp = d_FRF_temp + num./den;
