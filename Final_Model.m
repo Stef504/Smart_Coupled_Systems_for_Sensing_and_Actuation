@@ -11,7 +11,7 @@
 % 3) Maximum power as a function of the resistive load FIGURE3
 % 4) Maximum voltage as a function of the resistive load FIGURE2
 
-clf;clc;clf, clear all;
+clear all, clear,clc;
 
 
 run('experimental_data.m')
@@ -38,7 +38,7 @@ v_FRF_oc = zeros(size(w));
 R = logspace(0, 12, 10000);
 
 % resistances selected looking at figure3
- R_selected = [1, 46640, 142390,434400 ]; % [Ohm]
+ R_selected = [46640, 142390,434400 ]; % [Ohm]
 % small, first peak, valley, second peak
 
 
@@ -214,8 +214,14 @@ disp("Maximum Normalized Power (W/N^2): " + P_max);
 disp("Voltage/Force at R_opt (V/N): " + V_opt);
 
 figure(3);
-semilogx(R,P_norm,'LineWidth', 1.5);
+%semilogx(R,P_norm,'LineWidth', 1.5);
 
+semilogx(R, P_norm, 'LineWidth', 1.5, 'DisplayName', 'Model');
+hold on;
+P_sel = interp1(log10(R), P_norm, log10(R_selected));
+semilogx(R_selected, P_sel, 'ro', 'MarkerSize', 7, 'MarkerFaceColor', 'r', 'DisplayName', 'R selected');
+xlim([1, 1e9]);   
+legend('show');
 xlabel('Resistance (Ohms)');
 ylabel('Power (W)');
 title('Power vs Resistance');

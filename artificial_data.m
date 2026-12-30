@@ -1,3 +1,5 @@
+%% This is the baseline for the theory model
+
 % Define column vectors from the image
 BendingMode = [1; 2; 3];
 f_SC_Hz     = [32.48; 154.09; 437.67];   % \omega_{i,SC} / (2*pi) [Hz]

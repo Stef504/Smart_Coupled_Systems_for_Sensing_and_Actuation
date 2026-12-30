@@ -1,5 +1,5 @@
 % Manual tuning of zeta: overlay + attenuation. Change Zeta, run, look, repeat.
-clear; clc; close all;
+clear; clc;
 run('experimental_data.m');
 
 
@@ -17,7 +17,7 @@ end
 
 % Run 1: Zeta = Zeta_SC(:);   Run 2: Zeta = Zeta_OC(:);
 % Then adjust by eye, e.g. Zeta(1) = 1.1*Zeta(1);
-Zeta = Zeta_SC(:);
+Zeta = Zeta(:);
 
 att_exp = zeros(3,3);  att_mod = zeros(3,3);   % rows: modes, columns: resistors
 
