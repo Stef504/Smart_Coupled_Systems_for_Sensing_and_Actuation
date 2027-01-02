@@ -14,7 +14,7 @@
 clf;clc;clf, clear all;
 
 
-run('experimental_data.m')
+run('artificial_data.m')
 
 % Base parameters
 n_bending_modes =3;

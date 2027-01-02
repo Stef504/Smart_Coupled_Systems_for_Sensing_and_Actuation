@@ -15,7 +15,7 @@ Zeta_OC     = [5.5e-3; 4.3e-3; 2.4e-3];
 %Zeta        = [4.2e-3; 7.2e-3; 1.7e-3];  % \zeta_i
 
 % Final Zeta found after conducting trial and error of theoretical vs experimental graphs. 
-Zeta   = [1.3e-2;4.5e-3; 2.4e-3];  % \zeta_i
+Zeta   = [1.3e-2;4.5e-3; 3.9e-3];  % \zeta_i
 
 C_pi_nF     = [38.0e-9; 38.0e-9; 37.43e-9];        % C_{pi} [nF]
 
